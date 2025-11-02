@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GAN Blockchain Steganography</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #0a0e27;
+            color: #e4e4e7;
+            min-height: 100vh;
+        }
+        .container { max-width: 1200px; margin: 0 auto; padding: 40px 20px; }
+        .header { text-align: center; margin-bottom: 50px; }
+        .header h1 {
+            font-size: 2.5em;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+        .header p { color: #a1a1aa; font-size: 1.1em; }
+        .card {
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+        .tabs {
+            display: flex;
+            background: rgba(10, 14, 39, 0.9);
+            border-bottom: 1px solid rgba(99, 102, 241, 0.2);
+        }
+        .tab {
+            flex: 1;
+            padding: 20px;
+            background: transparent;
+            border: none;
+            color: #71717a;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+        .tab:hover { color: #a1a1aa; background: rgba(99, 102, 241, 0.05); }
+        .tab.active {
+            color: #6366f1;
+            border-bottom-color: #6366f1;
+            background: rgba(99, 102, 241, 0.1);
+        }
+        .tab-content { display: none; padding: 40px; }
+        .tab-content.active { display: block; }
+        .upload-area {
+            border: 2px dashed rgba(99, 102, 241, 0.4);
+            border-radius: 12px;
+            padding: 50px;
+            text-align: center;
+            background: rgba(99, 102, 241, 0.05);
+            cursor: pointer;
+            margin-bottom: 25px;
+            transition: all 0.3s;
+        }
+        .upload-area:hover {
+            border-color: #6366f1;
+            background: rgba(99, 102, 241, 0.1);
+        }
+        .upload-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+        }
+        .upload-text {
+            font-size: 1.1em;
+            color: #d4d4d8;
+            margin-bottom: 5px;
+        }
+        .file-info {
+            margin-top: 15px;
+            padding: 10px;
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            border-radius: 8px;
+            color: #4ade80;
+            display: none;
+        }
+        input[type="file"] { display: none; }
+        textarea {
+            width: 100%;
+            padding: 15px;
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            border-radius: 10px;
+            color: #e4e4e7;
+            font-size: 15px;
+            min-height: 120px;
+            margin-bottom: 20px;
+            resize: vertical;
+        }
+        textarea:focus {
+            outline: none;
+            border-color: #6366f1;
+        }
+        button.action-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        button.action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(99, 102, 241, 0.4);
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 30px 0;
+        }
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(99, 102, 241, 0.2);
+            border-top-color: #6366f1;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        .result {
+            margin-top: 30px;
+            padding: 25px;
+            border-radius: 12px;
+            display: none;
+        }
+        .result.success {
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+        }
+        .result.error {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+        .result h3 {
+            font-size: 1.3em;
+            margin-bottom: 15px;
+            color: #f4f4f5;
+        }
+        .result-item {
+            margin: 12px 0;
+            padding: 12px;
+            background: rgba(10, 14, 39, 0.6);
+            border-radius: 8px;
+        }
+        .result-label {
+            font-size: 0.85em;
+            color: #71717a;
+            margin-bottom: 5px;
+        }
+        .result-value {
+            color: #e4e4e7;
+            font-family: monospace;
+            word-break: break-all;
+        }
+        .message-box {
+            padding: 15px;
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            border-radius: 8px;
+            color: #f4f4f5;
+            font-size: 1.1em;
+            margin: 10px 0;
+        }
+        .download-btn {
+            display: inline-block;
+            padding: 12px 24px;
+            background: #22c55e;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 600;
+            margin-top: 15px;
+        }
+        .download-btn:hover {
+            background: #16a34a;
+        }
+        .block {
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            border-left: 4px solid #6366f1;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 15px 0;
+        }
+        .block-header {
+            font-weight: 700;
+            color: #6366f1;
+            margin-bottom: 10px;
+        }
+        .block-data {
+            font-size: 0.9em;
+            color: #a1a1aa;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔐 GAN Blockchain Steganography</h1>
+            <p>Hide secret messages in images using AI + Blockchain verification</p>
+        </div>
+        
+        <div class="card">
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('encode')">ENCODE</button>
+                <button class="tab" onclick="switchTab('decode')">DECODE</button>
+                <button class="tab" onclick="switchTab('blockchain')">BLOCKCHAIN</button>
+            </div>
+            
+            <div id="encode-tab" class="tab-content active">
+                <h2 style="margin-bottom: 25px;">Encode Message</h2>
+                
+                <div class="upload-area" onclick="document.getElementById('encode-img').click()">
+                    <div class="upload-icon">📤</div>
+                    <div class="upload-text">Click to upload cover image</div>
+                    <div class="file-info" id="encode-file-info"></div>
+                </div>
+                <input type="file" id="encode-img" accept="image/*">
+                
+                <textarea id="secret-msg" placeholder="Enter your secret message..."></textarea>
+                
+                <button class="action-btn" onclick="encode()">ENCODE MESSAGE</button>
+                
+                <div class="loading" id="encode-loading">
+                    <div class="spinner"></div>
+                    <p>Encoding message...</p>
+                </div>
+                
+                <div id="encode-result" class="result"></div>
+            </div>
+            
+            <div id="decode-tab" class="tab-content">
+                <h2 style="margin-bottom: 25px;">Decode Message</h2>
+                
+                <div class="upload-area" onclick="document.getElementById('decode-img').click()">
+                    <div class="upload-icon">📥</div>
+                    <div class="upload-text">Click to upload stego image</div>
+                    <div class="file-info" id="decode-file-info"></div>
+                </div>
+                <input type="file" id="decode-img" accept="image/*">
+                
+                <button class="action-btn" onclick="decode()">DECODE MESSAGE</button>
+                
+                <div class="loading" id="decode-loading">
+                    <div class="spinner"></div>
+                    <p>Decoding message...</p>
+                </div>
+                
+                <div id="decode-result" class="result"></div>
+            </div>
+            
+            <div id="blockchain-tab" class="tab-content">
+                <h2 style="margin-bottom: 25px;">Blockchain Records</h2>
+                
+                <button class="action-btn" onclick="loadChain()">LOAD BLOCKCHAIN</button>
+                
+                <div id="blockchain-data" style="margin-top: 30px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API = 'http://localhost:5000';
+
+        function switchTab(name) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById(name + '-tab').classList.add('active');
+        }
+
+        document.getElementById('encode-img').addEventListener('change', function(e) {
+            const info = document.getElementById('encode-file-info');
+            if (e.target.files[0]) {
+                info.textContent = '✓ Selected: ' + e.target.files[0].name;
+                info.style.display = 'block';
+            }
+        });
+
+        document.getElementById('decode-img').addEventListener('change', function(e) {
+            const info = document.getElementById('decode-file-info');
+            if (e.target.files[0]) {
+                info.textContent = '✓ Selected: ' + e.target.files[0].name;
+                info.style.display = 'block';
+            }
+        });
+
+        async function encode() {
+            const img = document.getElementById('encode-img').files[0];
+            const msg = document.getElementById('secret-msg').value;
+            const resultDiv = document.getElementById('encode-result');
+            const loading = document.getElementById('encode-loading');
+
+            if (!img || !msg) {
+                resultDiv.className = 'result error';
+                resultDiv.innerHTML = '<h3>❌ Error</h3><p>Please select an image and enter a message</p>';
+                resultDiv.style.display = 'block';
+                return;
+            }
+
+            const form = new FormData();
+            form.append('image', img);
+            form.append('message', msg);
+
+            loading.style.display = 'block';
+            resultDiv.style.display = 'none';
+
+            try {
+                const res = await fetch(API + '/api/encode', { method: 'POST', body: form });
+                const data = await res.json();
+
+                if (res.ok) {
+                    resultDiv.className = 'result success';
+                    resultDiv.innerHTML = `
+                        <h3>✅ Encoding Successful</h3>
+                        <div class="result-item">
+                            <div class="result-label">Image Hash</div>
+                            <div class="result-value">${data.image_hash}</div>
+                        </div>
+                        <div class="result-item">
+                            <div class="result-label">Blockchain Block</div>
+                            <div class="result-value">#${data.block_index}</div>
+                        </div>
+                        <a href="${API}${data.download_url}" download class="download-btn">⬇ Download Stego Image</a>
+                    `;
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.innerHTML = `<h3>❌ Error</h3><p>${data.error}</p>`;
+                }
+                resultDiv.style.display = 'block';
+            } catch (err) {
+                resultDiv.className = 'result error';
+                resultDiv.innerHTML = `<h3>❌ Connection Error</h3><p>Backend server not running on port 5000</p>`;
+                resultDiv.style.display = 'block';
+            }
+
+            loading.style.display = 'none';
+        }
+
+        async function decode() {
+            const img = document.getElementById('decode-img').files[0];
+            const resultDiv = document.getElementById('decode-result');
+            const loading = document.getElementById('decode-loading');
+
+            if (!img) {
+                resultDiv.className = 'result error';
+                resultDiv.innerHTML = '<h3>❌ Error</h3><p>Please select an image</p>';
+                resultDiv.style.display = 'block';
+                return;
+            }
+
+            const form = new FormData();
+            form.append('image', img);
+
+            loading.style.display = 'block';
+            resultDiv.style.display = 'none';
+
+            try {
+                const res = await fetch(API + '/api/decode', { method: 'POST', body: form });
+                const data = await res.json();
+
+                if (res.ok) {
+                    const badge = data.verified ? 
+                        '<span style="background: rgba(34, 197, 94, 0.2); color: #4ade80; padding: 4px 10px; border-radius: 5px;">✓ VERIFIED</span>' :
+                        '<span style="background: rgba(251, 146, 60, 0.2); color: #fb923c; padding: 4px 10px; border-radius: 5px;">⚠ UNVERIFIED</span>';
+                    
+                    resultDiv.className = 'result success';
+                    resultDiv.innerHTML = `
+                        <h3>✅ Decoding Successful</h3>
+                        <div class="result-item">
+                            <div class="result-label">Extracted Message</div>
+                            <div class="message-box">${data.message}</div>
+                        </div>
+                        <div class="result-item">
+                            <div class="result-label">Image Hash</div>
+                            <div class="result-value">${data.image_hash}</div>
+                        </div>
+                        <div class="result-item">
+                            <div class="result-label">Blockchain Status</div>
+                            <div style="margin-top: 8px;">${badge}</div>
+                        </div>
+                    `;
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.innerHTML = `<h3>❌ Error</h3><p>${data.error}</p>`;
+                }
+                resultDiv.style.display = 'block';
+            } catch (err) {
+                resultDiv.className = 'result error';
+                resultDiv.innerHTML = `<h3>❌ Connection Error</h3><p>Backend server not running</p>`;
+                resultDiv.style.display = 'block';
+            }
+
+            loading.style.display = 'none';
+        }
+
+        async function loadChain() {
+            const container = document.getElementById('blockchain-data');
+            container.innerHTML = '<p style="text-align: center; color: #71717a;">Loading...</p>';
+
+            try {
+                const res = await fetch(API + '/api/blockchain');
+                const data = await res.json();
+
+                let html = `<div style="text-align: center; margin: 20px 0;">
+                    <span style="font-size: 2em; font-weight: 700; color: #6366f1;">${data.length}</span>
+                    <div style="color: #71717a; margin-top: 5px;">Total Blocks</div>
+                </div>`;
+
+                data.chain.forEach(block => {
+                    html += `
+                        <div class="block">
+                            <div class="block-header">Block #${block.index}</div>
+                            <div class="block-data">
+                                <strong>Hash:</strong> ${block.hash}<br>
+                                <strong>Previous:</strong> ${block.previous_hash}<br>
+                                <strong>Timestamp:</strong> ${block.timestamp}<br>
+                                <strong>Data:</strong> ${JSON.stringify(block.data)}
+                            </div>
+                        </div>
+                    `;
+                });
+
+                container.innerHTML = html;
+            } catch (err) {
+                container.innerHTML = '<p style="text-align: center; color: #ef4444;">Failed to load blockchain</p>';
+            }
+        }
+    </script>
+</body>
+</html>
